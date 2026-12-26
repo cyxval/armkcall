@@ -1,0 +1,293 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>armkcall</title><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="armkcall"><link rel="apple-touch-icon" href="logo.png"><link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--ink:#17211c;--bg:#f4f6f3;--leaf:#1f4d3a;--pom:#a3243b;--apr:#e8922c;--mute:#68756e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 sans-serif;padding:14px 14px 90px}
+h1{font:600 24px serif;margin:4px 0 12px}h3{margin:18px 0 6px;font-size:17px}
+.card{background:#fff;border-radius:18px;padding:14px;margin-bottom:10px}
+button,input,select{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid #cdd5d0;background:#fff;color:var(--ink);margin:4px 0}
+button{background:var(--leaf);color:#fff;border:0;font-weight:600}button.alt{background:#e3e9e5;color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}small{color:var(--mute)}
+.plate{width:230px;height:230px;border-radius:50%;margin:6px auto 14px;display:grid;place-items:center;box-shadow:0 8px 24px #1f4d3a33}
+.plate div{width:196px;height:196px;border-radius:50%;background:#fff;border:10px double #e3e9e5;display:grid;place-content:center;text-align:center}
+.plate b{font:700 48px serif}
+.bar{height:8px;background:#e3e9e5;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%}
+.x{flex:0 0 44px;background:none;color:var(--pom)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;padding:6px;gap:6px}
+</style><body>
+<div id="splash" onclick="this.remove()"><style>
+#splash{position:fixed;inset:0;z-index:999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s,transform .4s}
+#splash.dk{background:#000;color:#fff}#splash.out{opacity:0;transform:scale(1.06);pointer-events:none}
+#splash .lg{position:relative;width:150px;height:150px;display:grid;place-items:center}#splash img{width:104px;height:104px;border-radius:26px;animation:spop .6s cubic-bezier(.2,1.5,.4,1) both}
+#splash svg{position:absolute;inset:0;transform:rotate(-90deg)}#splash circle{fill:none;stroke:#2f9e56;stroke-width:4;stroke-linecap:round;stroke-dasharray:440;animation:sload 1.3s ease-in-out both}
+#splash p{margin:22px 0 0;font:800 36px sans-serif;letter-spacing:1px}#splash p b{display:inline-block;animation:sup .45s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(1.2s + var(--i)*.08s)}#splash p b:nth-child(n+4){color:#2f9e56}
+@keyframes spop{from{opacity:0;transform:scale(.4)}}@keyframes sload{from{stroke-dashoffset:440}to{stroke-dashoffset:0}}@keyframes sup{from{opacity:0;transform:translateY(24px)}}
+</style><div class="lg"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="70"/></svg><img src="logo.png" alt=""></div>
+<p aria-label="armkcall"><b style="--i:0">a</b><b style="--i:1">r</b><b style="--i:2">m</b><b style="--i:3">k</b><b style="--i:4">c</b><b style="--i:5">a</b><b style="--i:6">l</b><b style="--i:7">l</b></p></div>
+<script>(function(){var s=document.getElementById('splash');try{if(JSON.parse(localStorage.armk||'{}').dark)s.classList.add('dk')}catch(e){}
+setTimeout(function(){s.classList.add('out');setTimeout(function(){s.remove()},450)},2700)})()</script><div id="app"></div>
+<script src="ios.js"></script><script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let S={log:{},w:{},my:[],goal:null};try{S=Object.assign(S,JSON.parse(localStorage.armk||'{}'))}catch(e){}
+const save=()=>localStorage.armk=JSON.stringify(S);
+// Remove the legacy plaintext API key only; diary, goals, weight and products remain untouched.
+if(Object.prototype.hasOwnProperty.call(S,'key')){delete S.key;save()}
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let day=iso(new Date()),tab='d',found=[],ai=[];
+// name,kcal,protein,fat,carbs (на 100 г), грамм в 1 шт.
+const DB=`Яйцо куриное сырое,143,12.6,9.5,0.7,55;Яйцо варёное,155,12.6,10.6,1.1,50;Яичница на масле,196,13.6,15,0.8,55;Омлет,154,10.6,11.7,1.6;Куриная грудка готовая,165,31,3.6,0;Куриное бедро готовое,209,26,11,0;Говядина тушёная,250,26,16,0;Свинина жареная,290,26,20,0;Шашлык свиной,320,22,25,1;Шашлык куриный,180,25,8,1;Люля-кебаб,270,17,21,3;Долма,180,8,11,12,30;Хоровац овощной,70,2,3.5,8;Хаш,110,14,6,0;Спас (суп из мацуна),60,2.5,2.5,7;Борщ,60,2.5,3,6;Лосось готовый,206,22,12,0;Тунец консервированный,116,26,1,0;Сосиска,270,11,24,2,50;Колбаса варёная,260,12,22,2;Рис варёный,130,2.7,0.3,28;Гречка варёная,110,4,1.1,21;Булгур варёный,83,3,0.2,19;Макароны варёные,158,5.8,0.9,31;Овсянка на воде,71,2.5,1.5,12;Овсяные хлопья сухие,379,13,6.5,68;Картофель варёный,87,1.9,0.1,20,100;Картофель фри,312,3.4,15,41;Картофельное пюре,110,2,4,16;Лаваш тонкий,275,9,1.2,56;Матнакаш,260,8,2,52;Хлеб белый,265,9,3.2,49,30;Хлеб ржаной,250,8.5,3.3,48,30;Мацун 3,2%,62,3,3.2,4.5;Молоко 2,5%,52,2.9,2.5,4.7;Кефир 1%,40,3,1,4;Творог 5%,121,17,5,3;Сметана 20%,206,2.8,20,3.2;Сыр чанах,270,20,21,1;Сыр лори,350,25,27,1;Сыр российский,360,23,29,0;Масло сливочное,717,0.9,81,0.1;Масло растительное,884,0,100,0;Банан,89,1.1,0.3,23,120;Яблоко,52,0.3,0.2,14,180;Апельсин,47,0.9,0.1,12,150;Абрикос,48,1.4,0.4,11,40;Виноград,69,0.7,0.2,18;Гранат,83,1.7,1.2,19,200;Арбуз,30,0.6,0.2,8;Помидор,18,0.9,0.2,3.9,120;Огурец,15,0.7,0.1,3.6,100;Капуста,25,1.3,0.1,6;Морковь,41,0.9,0.2,10,70;Фасоль варёная,127,8.7,0.5,23;Чечевица варёная,116,9,0.4,20;Грецкий орех,654,15,65,14,5;Миндаль,579,21,50,22;Мёд,304,0.3,0,82;Сахар,387,0,0,100;Шоколад молочный,535,7.6,30,59;Гата,400,7,18,53;Пахлава,430,6,23,50;Пицца,266,11,10,33;Гамбургер,250,13,9,30,200;Шаурма,210,11,10,19,300;Кола,42,0,0,10.6`.split(';').map(s=>{let m=s.match(/^(.*?),(\d+(?:\.\d+)?),([\d.]+),([\d.]+),([\d.]+)(?:,(\d+))?$/);return{n:m[1],k:+m[2],p:+m[3],f:+m[4],c:+m[5],pc:+m[6]||0}});
+const sum=a=>a.reduce((t,x)=>{for(const q of 'kpfc')t[q]+=x[q]*x.g/100;return t},{k:0,p:0,f:0,c:0});
+const fmt=t=>`${Math.round(t.k)} ккал, Б ${t.p.toFixed(1)}, Ж ${t.f.toFixed(1)}, У ${t.c.toFixed(1)}`;
+function render(){
+ if(!S.goal||tab=='g')return setup();
+ let h='';
+ if(tab=='d'){const L=S.log[day]||[],t=sum(L),G=S.goal,left=Math.round(G.k-t.k),pc=Math.min(100,t.k/G.k*100);
+  h=`<div class="row"><button class="alt" onclick="move(-1)">‹</button><h1 style="flex:3;text-align:center">${day==iso(new Date())?'Сегодня':day}</h1><button class="alt" onclick="move(1)">›</button></div>
+  <div class="plate" style="background:conic-gradient(${left<0?'var(--pom)':'var(--apr)'} ${pc}%,#dde4df 0)"><div><b>${Math.abs(left)}</b><small>ккал ${left<0?'сверх нормы':'осталось'}<br>${Math.round(t.k)} из ${G.k}</small></div></div>
+  <div class="card row">${[['p','Белки','var(--pom)'],['f','Жиры','var(--apr)'],['c','Углеводы','var(--leaf)']].map(([q,n,col])=>`<div><small>${n}</small><br>${Math.round(t[q])}/${G[q]} г<div class="bar"><i style="width:${Math.min(100,t[q]/(G[q]||1)*100)}%;background:${col}"></i></div></div>`).join('')}</div>
+  <button onclick="photoScreen()">Сфотографировать еду</button><button class="alt" onclick="addScreen()">Найти продукт</button>`+
+  L.map((x,i)=>`<div class="card row"><div style="flex:5">${esc(x.n)}, ${x.g} г<br><small>${fmt(sum([x]))}</small></div><button class="x" aria-label="Удалить" onclick="S.log[day].splice(${i},1);save();render()">✕</button></div>`).join('');
+ }else if(tab=='p'){const d=Object.keys(S.w).sort(),v=d.map(x=>S.w[x]);
+  h='<h1>Мой прогресс</h1>';
+  if(d.length){const a=v[0],b=v[v.length-1],n=Math.round((new Date(d[d.length-1])-new Date(d[0]))/864e5),mn=Math.min(...v)-1,mx=Math.max(...v)+1,t0=+new Date(d[0]);
+   const pts=d.map((x,i)=>`${n?10+300*(new Date(x)-t0)/864e5/n:160},${140-130*(v[i]-mn)/(mx-mn)}`);
+   h+=`<div class="card">Было <b>${a} кг</b>, стало <b>${b} кг</b><br>${b>a?'+':''}${(b-a).toFixed(1)} кг за ${n} дн.<svg viewBox="0 0 320 150" width="100%"><polyline fill="none" stroke="#a3243b" stroke-width="3" points="${pts.join(' ')}"/>${pts.map(p=>`<circle r="4" fill="#1f4d3a" cx="${p.split(',')[0]}" cy="${p.split(',')[1]}"/>`).join('')}</svg></div>`}
+  h+=`<div class="card">Взвешивание<div class="row"><input id="wd" type="date" value="${iso(new Date())}"><input id="wv" type="number" step="0.1" placeholder="кг"></div><button onclick="addW()">Записать вес</button></div>`;
+  const e=Object.keys(S.log).filter(k=>S.log[k].length&&k<iso(new Date())).sort().slice(-7);
+  if(e.length)h+=`<div class="card">Среднее за ${e.length} дн. с записями: ${Math.round(e.reduce((s,k)=>s+sum(S.log[k]).k,0)/e.length)} ккал</div>`;
+  h+=d.reverse().map(x=>`<div class="card row"><span style="flex:5">${x}: ${S.w[x]} кг</span><button class="x" onclick="delete S.w['${x}'];save();render()">✕</button></div>`).join('');
+ }
+ $('app').innerHTML=h+`<nav><button class="${tab=='d'?'':'alt'}" onclick="go('d')">Дневник</button><button class="${tab=='p'?'':'alt'}" onclick="go('p')">Прогресс</button><button class="alt" onclick="go('g')">Норма</button></nav>`;
+}
+function go(t){tab=t;render();scrollTo(0,0)}
+function back(){if($('sub')||(tab!='d'&&S.goal)){go('d');return true}return false}
+function move(n){const d=new Date(day+'T12:00');d.setDate(d.getDate()+n);day=iso(d);render()}
+function addW(){const v=+$('wv').value,d=$('wd').value;if(!d||v<25||v>350)return alert('Введите вес от 25 до 350 кг');S.w[d]=v;save();render()}
+const inp=(id,l,val='')=>`<small>${l}</small><input id="${id}" type="number" inputmode="decimal" value="${val}">`;
+function setup(){const G=S.goal||{};$('app').innerHTML=`<h1>armkcall: ваша норма</h1><div class="card"><h3>Рассчитать за меня</h3>
+<select id="sx"><option value="m">Мужчина</option><option value="f">Женщина</option></select>${inp('a','Возраст')}${inp('h','Рост, см')}${inp('wt','Вес, кг')}
+<select id="act"><option value="1.2">Сидячий образ жизни</option><option value="1.375">Тренировки 1–3 раза в неделю</option><option value="1.55">3–5 раз в неделю</option><option value="1.725">6–7 раз в неделю</option></select>
+<select id="gl"><option value="0.85">Снизить вес</option><option value="1" selected>Держать вес</option><option value="1.1">Набрать вес</option></select>
+<button onclick="calc()">Рассчитать</button><small>Расчёт приблизительный. При беременности, кормлении или болезнях норму задаёт врач.</small></div>
+<div class="card"><h3>Задать самому</h3>${inp('mk','Калории',G.k||'')}${inp('mp','Белки, г',G.p||'')}${inp('mf','Жиры, г',G.f||'')}${inp('mc','Углеводы, г',G.c||'')}<button onclick="manual()">Сохранить</button></div>
+${S.goal?'<button id="sub" class="alt" onclick="go(\'d\')">Назад</button>':''}`}
+function calc(){const a=+$('a').value,h=+$('h').value,w=+$('wt').value,m=$('sx').value=='m';let g=+$('gl').value,note='';
+ if(a<10||a>100||h<120||h>230||w<30||w>300)return alert('Проверьте возраст, рост и вес');
+ const bmi=w/(h/100)**2;
+ if(g<1&&(a<18||bmi<18.5)){g=1;note='Дефицит не назначен: в вашем случае снижать вес можно только с врачом. '}
+ if(a<18)note+='До 18 лет формула неточна, обсудите норму с врачом.';
+ const bmr=10*w+6.25*h-5*a+(m?5:-161);let k=Math.round(Math.max(bmr*+$('act').value*g,m?1500:1200));
+ const p=Math.round(Math.min(w,25*(h/100)**2)*(g==1?1.4:1.6)),f=Math.round(k*.3/9);
+ setGoal({k,p,f,c:Math.round((k-p*4-f*9)/4)},w);alert(`Ваша норма: ${k} ккал. ${note}`)}
+function manual(){const k=+$('mk').value;if(k<1200||k>6000)return alert('Калории: от 1200 до 6000. Меньше — только под наблюдением врача.');setGoal({k,p:+$('mp').value||0,f:+$('mf').value||0,c:+$('mc').value||0})}
+function setGoal(g,w){S.goal=g;if(w)S.w[iso(new Date())]=w;save();go('d')}
+const sub=h=>{$('app').innerHTML=`<button id="sub" class="alt" onclick="go('d')">‹ Назад</button>`+h;scrollTo(0,0)};
+function addScreen(){sub(`<input id="q" placeholder="Название продукта" oninput="find()"><button class="alt" onclick="online()">Искать товары в Open Food Facts</button><div id="res"></div>
+<div class="card"><h3>Свой продукт (на 100 г)</h3><input id="nn" placeholder="Название">${inp('nk','Ккал')}${inp('np','Белки')}${inp('nf','Жиры')}${inp('nc','Углеводы')}<button onclick="own()">Сохранить продукт</button></div>`);find()}
+const all=()=>S.my.concat(DB);
+const FOOD_SYNONYMS={
+ 'долма':['толма','տոլմա','tolma','dolma'],
+ 'мацун':['մածուն','matsoon','matsun','macun'],
+ 'лаваш':['լավաշ','lavash','lavash bread'],
+ 'матнакаш':['մատնաքաշ','matnakash'],
+ 'гата':['գաթա','gata','armenian gata'],
+ 'пахлава':['փախլավա','pakhlava','baklava'],
+ 'хаш':['խաշ','khash'],
+ 'спас':['սպաս','spas soup','tanapour']
+};
+const normFood=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[։՝՛]/g,'').replace(/\s+/g,' ').trim();
+function foodMatches(x,q){const n=normFood(x.n);if(!q||n.includes(q))return true;for(const [base,aliases] of Object.entries(FOOD_SYNONYMS)){const item=n.includes(base)||aliases.some(a=>n.includes(normFood(a)));const query=normFood(base).includes(q)||q.includes(normFood(base))||aliases.some(a=>normFood(a).includes(q)||q.includes(normFood(a)));if(item&&query)return true}return false}
+function find(){const q=normFood($('q').value);show(all().filter(x=>foodMatches(x,q)).slice(0,30))}
+function show(a){found=a;$('res').innerHTML=a.map((x,i)=>`<div class="card" onclick="pick(${i})">${esc(x.n)} ${x.estimated?'<span class="ai-badge">Оценка ИИ</span>':''}<br><small>100 г: ${fmt(sum([{...x,g:100}]))}</small></div>`).join('')||`<div class="card"><p>Не найдено. Можно оценить продукт с помощью ИИ.</p><button onclick="estimateFood()">Оценить продукт с помощью ИИ</button></div>`}
+async function online(){const q=$('q').value.trim();if(!q)return alert('Введите название');$('res').textContent='Ищу…';
+ try{const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=20&fields=product_name,brands,nutriments,code&search_terms='+encodeURIComponent(q));
+ const j=await r.json();const items=(j.products||[]).map(x=>{const n=x.nutriments||{};return{n:[x.product_name,x.brands].filter(Boolean).join(', '),k:n['energy-kcal_100g'],p:n.proteins_100g,f:n.fat_100g,c:n.carbohydrates_100g,source:'Open Food Facts',code:x.code}}).filter(x=>x.n&&[x.k,x.p,x.f,x.c].every(v=>v!=null&&v!==''&&Number.isFinite(+v))).map(x=>({...x,k:+x.k,p:+x.p,f:+x.f,c:+x.c}));show(items)}catch(e){$('res').innerHTML='<div class="card"><p>Open Food Facts временно недоступен.</p><button onclick="estimateFood()">Оценить продукт с помощью ИИ</button></div>'}}
+function own(){const x={n:$('nn').value.trim(),k:+$('nk').value,p:+$('np').value,f:+$('nf').value,c:+$('nc').value};if(!validFood(x))return alert('Проверьте значения на 100 г');S.my.unshift(x);save();addScreen()}
+function validFood(x){return !!x.n&&Number.isFinite(x.k)&&x.k>=0&&x.k<=900&&Number.isFinite(x.p)&&x.p>=0&&x.p<=100&&Number.isFinite(x.f)&&x.f>=0&&x.f<=100&&Number.isFinite(x.c)&&x.c>=0&&x.c<=100&&x.p+x.f+x.c<=101}
+function pick(i){const x=found[i];sub(`<div class="card"><h3>${esc(x.n)} ${x.estimated?'<span class="ai-badge">Оценка ИИ</span>':''}</h3>${x.estimated?'<p><small>Значения приблизительные. Проверьте их перед добавлением.</small></p>':''}${x.pc?`<small>Штук (1 шт. ≈ ${x.pc} г)</small><input type="number" oninput="$('g').value=this.value*${x.pc};prev(${i})">`:''}<small>Граммы</small><input id="g" type="number" value="${x.portion_g||x.pc||100}" oninput="prev(${i})"><p id="pv"></p><button onclick="add(${i})">Добавить в дневник</button></div>`);prev(i)}
+function prev(i){$('pv').textContent=fmt(sum([{...found[i],g:+$('g').value||0}]))}
+
+// All OpenRouter traffic is sent through native Android. The key never enters JavaScript storage.
+let aiSeq=0,aiPending={},aiEstimate=null;
+function hasAiKey(){try{return !!(window.Android&&Android.hasAiKey&&Android.hasAiKey())}catch(e){return false}}
+const FREE_MODELS=[
+ 'google/gemma-4-26b-a4b-it:free',
+ 'google/gemma-4-31b-it:free',
+ 'meta-llama/llama-4-maverick:free'
+];
+function setAiWaitText(message){const el=$('aiWaitText');if(el)el.textContent=message}
+function callOpenRouter(prompt,imageDataUrl,schemaName,schema){return new Promise((resolve,reject)=>{
+ if(!hasAiKey())return reject(new Error('На устройстве ещё не сохранён ключ ИИ. Откройте профиль → OpenRouter и сохраните его один раз.'));
+ const id='or'+(++aiSeq);
+ const schemaText='\n\nВерни только один корректный JSON-объект без Markdown, reasoning и пояснений. Строго соблюдай поля и типы: '+JSON.stringify(schema);
+ const content=[{type:'text',text:prompt+schemaText}];
+ if(imageDataUrl)content.push({type:'image_url',image_url:{url:imageDataUrl}});
+ const body={models:FREE_MODELS,messages:[{role:'user',content}],temperature:0.1,max_tokens:schemaName==='photo_estimate'?440:280,response_format:{type:'json_object'},provider:{allow_fallbacks:true,require_parameters:true,sort:'latency'}};
+ // Single routed call: OpenRouter handles model failover. Avoid client retry loops that burn free quota.
+ const timer=setTimeout(()=>{const q=aiPending[id];if(q){clearInterval(q.statusTimer);delete aiPending[id]}reject(new Error('Бесплатные модели не ответили за 65 секунд. Запрос автоматически не повторяется, чтобы не расходовать дневную квоту. Попробуйте позже.'))},65000);
+ const waitMessages=['Основная бесплатная модель занята — проверяю резервные…','Запрос обрабатывается. Это может занять несколько секунд…','Бесплатные серверы отвечают медленнее обычного…'];
+ let waitIndex=0;setAiWaitText('Подключаю быструю бесплатную модель…');
+ const statusTimer=setInterval(()=>{waitIndex=Math.min(waitIndex+1,waitMessages.length-1);setAiWaitText(waitMessages[waitIndex])},9000);
+ aiPending[id]={resolve,reject,timer,statusTimer};
+ try{Android.openAiRequest(id,JSON.stringify(body))}
+ catch(e){clearTimeout(timer);clearInterval(statusTimer);delete aiPending[id];reject(new Error('Не удалось отправить запрос в OpenRouter. Проверьте подключение к интернету.'))}
+ })}
+window.onOpenRouterResponse=(id,raw)=>{const p=aiPending[id];if(!p)return;clearTimeout(p.timer);clearInterval(p.statusTimer);delete aiPending[id];try{const j=JSON.parse(raw);if(j.error)throw new Error(j.error.message||'Ошибка OpenRouter');const choice=j.choices?.[0],message=choice?.message||{};const c=message.content;const t=typeof c==='string'?c:Array.isArray(c)?c.map(x=>x.text||'').join(''):'';if(!t.trim()){const reason=choice?.finish_reason;const why=reason==='length'?'Модель достигла лимита длины ответа.':reason==='content_filter'?'Ответ остановлен фильтром модели.':message.refusal?'Модель отказалась оценивать этот запрос.':'Бесплатный провайдер вернул пустой ответ.';throw new Error(why+' Попробуйте ещё раз или уточните запрос.')}p.resolve(t)}catch(e){p.reject(e)}};
+function saveOpenRouterKey(){const field=$('openrouterKey'),key=field?.value.trim();if(!key)return alert('Вставьте бесплатный API-ключ OpenRouter один раз для этой установки');if(!window.Android||!Android.saveAiKey)return alert('Защищённое хранилище доступно в Android-приложении');$('aiKeyStatus').textContent='Сохраняю…';Android.saveAiKey(key);field.value=''}
+window.onAiKeySaved=(ok,message)=>{const status=$('aiKeyStatus');if(status)status.textContent=message;if(ok)setTimeout(()=>setup(),300)};
+const FOOD_ESTIMATE_SCHEMA={type:'object',additionalProperties:false,properties:{name:{type:'string'},kcal_100g:{type:'number'},protein_100g:{type:'number'},fat_100g:{type:'number'},carbs_100g:{type:'number'},portion_g:{type:'number'},portion_name:{type:'string'},note:{type:'string'}},required:['name','kcal_100g','protein_100g','fat_100g','carbs_100g','portion_g','portion_name','note']};
+const PHOTO_ESTIMATE_SCHEMA={type:'object',additionalProperties:false,properties:{items:{type:'array',items:{type:'object',additionalProperties:false,properties:{n:{type:'string'},g:{type:'number'},k:{type:'number'},p:{type:'number'},f:{type:'number'},c:{type:'number'}},required:['n','g','k','p','f','c']}}},required:['items']};
+function parseAIJson(text){let clean=String(text).replace(/<think>[\s\S]*?<\/think>/gi,'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');const first=clean.indexOf('{'),last=clean.lastIndexOf('}');if(first>=0&&last>first)clean=clean.slice(first,last+1);return JSON.parse(clean)}
+function aiValues(o){const x={n:String(o.name||o.n||'').trim(),k:Number(o.kcal_100g??o.k),p:Number(o.protein_100g??o.p),f:Number(o.fat_100g??o.f),c:Number(o.carbs_100g??o.c),portion_g:Math.round(Number(o.portion_g??o.g)||0),portionName:String(o.portion_name||'обычная порция'),note:String(o.note||'')};if(!validFood(x)||!Number.isFinite(x.portion_g)||x.portion_g<1||x.portion_g>3000)throw new Error('ИИ вернул некорректные значения. Попробуйте уточнить название или отредактируйте вручную.');x.source='AI estimate';x.estimated=true;return x}
+async function estimateFood(){const q=$('q')?.value.trim();if(!q)return alert('Введите название продукта');if(!hasAiKey())return alert('На устройстве не сохранён ключ ИИ. Откройте профиль и сохраните его один раз.');const out=$('res');out.innerHTML='<div class="ai-wait"><span class="ai-spinner"></span><b>Анализируем продукты…</b><small id="aiWaitText">Подключаю быструю бесплатную модель…</small></div>';
+ try{const lang=['Russian','English','Armenian'][L()];const prompt=`Ты помощник по оценке пищевой ценности. Оцени продукт или готовое блюдо: "${q}". Язык названия и пояснения: ${lang}. Верни только JSON: {"name":"...","kcal_100g":0,"protein_100g":0,"fat_100g":0,"carbs_100g":0,"portion_g":0,"portion_name":"...","note":"..."}. Все КБЖУ — на 100 г съедобной готовой еды. portion_g — типичная порция именно этого продукта (или одна штука/миска, если так обычно подают). Используй правдоподобную среднюю рецептуру, не выдавай оценку за лабораторные или подтверждённые данные. Если без марки/рецепта точность ограничена, укажи это в note. Калории 0–900, макронутриенты 0–100 г, типичная порция 1–3000 г. Не добавляй markdown.`;
+ const text=await callOpenRouter(prompt,null,'food_estimate',FOOD_ESTIMATE_SCHEMA);aiEstimate=aiValues(parseAIJson(text));renderAiEstimate()}
+ catch(e){out.innerHTML='<div class="card ai-error"><b>Не удалось получить оценку</b><p>'+esc(e.message||'Бесплатный ИИ временно недоступен.')+'</p><button class="alt" onclick="estimateFood()">Повторить</button></div>'}}
+function renderAiEstimate(){const x=aiEstimate,out=$('res');out.innerHTML=`<div class="card ai-card"><span class="ai-badge">Оценка ИИ</span><p><small>Это приблизительные значения, проверьте и при необходимости исправьте перед сохранением.</small></p><label>Название продукта</label><input id="aiName" value="${esc(x.n)}"><h3>КБЖУ на 100 г</h3><div class="ai-grid"><label>Ккал<input id="aiK" type="number" step="0.1" value="${x.k}" oninput="updateAiPreview()"></label><label>Белки, г<input id="aiP" type="number" step="0.1" value="${x.p}" oninput="updateAiPreview()"></label><label>Жиры, г<input id="aiF" type="number" step="0.1" value="${x.f}" oninput="updateAiPreview()"></label><label>Углеводы, г<input id="aiC" type="number" step="0.1" value="${x.c}" oninput="updateAiPreview()"></label></div><label>Типичная порция, г</label><input id="aiG" type="number" value="${x.portion_g}" oninput="updateAiPreview()"><small>${esc(x.portionName)}. ${esc(x.note)}</small><p id="aiPreview"><b>${fmt(sum([{...x,g:x.portion_g}]))}</b> за типичную порцию</p><p><small>Оценка ИИ не заменяет значения с этикетки или лабораторный анализ.</small></p><button onclick="saveAiEstimate()">Сохранить в мои продукты</button><button class="alt" onclick="addAiEstimate()">Добавить порцию в дневник</button></div>`}
+function updateAiPreview(){const v={k:+$('aiK').value,p:+$('aiP').value,f:+$('aiF').value,c:+$('aiC').value};$('aiPreview').innerHTML='<b>'+fmt(sum([{...v,g:+$('aiG').value||0}]))+'</b> за типичную порцию'}
+function readAiEstimate(){return{n:$('aiName').value.trim(),k:+$('aiK').value,p:+$('aiP').value,f:+$('aiF').value,c:+$('aiC').value,portion_g:+$('aiG').value,source:'AI estimate',estimated:true,portionName:aiEstimate?.portionName||'обычная порция',note:aiEstimate?.note||''}}
+function saveAiEstimate(){const x=readAiEstimate();if(!validFood(x)||!Number.isFinite(x.portion_g)||x.portion_g<1||x.portion_g>3000)return alert('Проверьте название, КБЖУ и размер порции');S.my.unshift(x);save();aiEstimate=x;$('res').insertAdjacentHTML('beforeend','<p><small>Сохранено в «Мои продукты».</small></p>')}
+function addAiEstimate(){const x=readAiEstimate();if(!validFood(x)||!Number.isFinite(x.portion_g)||x.portion_g<1||x.portion_g>3000)return alert('Проверьте название, КБЖУ и размер порции');push([{...x,g:x.portion_g}])}
+let nativeCameraSeq=0;
+function takeNativePhoto(purpose){
+ const id='armcam-'+Date.now()+'-'+(++nativeCameraSeq);
+ const out=$('res');if(out)out.textContent=tr('Открываю камеру…');
+ if(window.Android&&Android.openCamera){Android.openCamera(id,purpose);return}
+ const input=$(purpose==='barcode'?'barcodeGallery':'galleryPhoto');
+ if(input)input.click();else if(out)out.textContent=tr('Камера доступна только в установленном Android-приложении.');
+}
+window.onArmCameraResult=(id,purpose,base64,error)=>{
+ const out=$('res');
+ if(error){if(out)out.textContent=error;return}
+ if(!base64){if(out)out.textContent=tr('Фотография не получена. Попробуйте ещё раз.');return}
+ if(purpose==='barcode'){
+  const src='data:image/jpeg;base64,'+base64;
+  if(typeof readCodeDataUrl==='function')readCodeDataUrl(src);
+  else if(out)out.textContent=tr('Сканер штрихкода ещё загружается.');
+ }else{
+  const raw=atob(base64),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  shot(new Blob([bytes],{type:'image/jpeg'}));
+ }
+};
+function photoScreen(){
+ sub(`<div class="card camera-screen"><h3>${tr('Фото тарелки')}</h3><small>${tr('Снимайте сверху при хорошем свете. Подсказка повышает точность.')}</small><input id="hint" placeholder="${tr('Например: 5 яиц, жарены на 10 г масла')}"><div class="row"><button onclick="takeNativePhoto('food')">${tr('Открыть камеру')}</button><button class="alt" onclick="$('galleryPhoto').click()">${tr('Галерея')}</button></div><input id="galleryPhoto" type="file" accept="image/*" hidden onchange="shot(this.files[0])"><div id="res"></div></div>`);
+ setTimeout(()=>takeNativePhoto('food'),220);
+}
+async function shot(file){if(!file)return;window.lastFoodPhoto=file;const out=$('res'),hint=$('hint').value;out.innerHTML='<div class="ai-wait"><span class="ai-spinner"></span><b>Анализируем продукты…</b><small id="aiWaitText">Подключаю быструю бесплатную модель…</small></div>';
+ try{const bm=await createImageBitmap(file),scale=Math.min(1,896/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*scale);c.height=Math.round(bm.height*scale);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+ const prompt=`Ты помощник по оценке питания. Проанализируй изображение еды. Раздели тарелку на распознаваемые позиции. Оцени массу каждой съедобной позиции в граммах с учётом масштаба, посуды, масла и соусов. Для каждой позиции укажи КБЖУ на 100 г готового продукта. Подсказка пользователя: "${hint}". Названия на ${['русском','английском','армянском'][L()]}. Ответ только JSON вида {"items":[{"n":"название","g":0,"k":0,"p":0,"f":0,"c":0}]}. Если еды нет, items пустой. Числа должны быть положительными и реалистичными, но помни, что вес и КБЖУ по фото — приблизительная оценка.`;
+ const text=await callOpenRouter(prompt,c.toDataURL('image/jpeg',.68),'photo_estimate',PHOTO_ESTIMATE_SCHEMA);const parsed=parseAIJson(text);ai=(parsed.items||[]).map(x=>({n:String(x.n||''),g:Math.round(+x.g)||0,k:+x.k||0,p:+x.p||0,f:+x.f||0,c:+x.c||0,source:'AI estimate',estimated:true})).filter(x=>x.n&&x.g>0&&validFood(x));
+ if(!ai.length)throw new Error('На фото не нашлась еда. Сделайте другой снимок.');renderPhotoAiEditor();
+ }catch(e){out.innerHTML='<div class="card ai-error"><b>Не удалось распознать фото</b><p>'+esc(e.message||'Бесплатный ИИ временно недоступен.')+'</p><button class="alt" onclick="shot(window.lastFoodPhoto)">Повторить</button></div>'}}
+function renderPhotoAiEditor(){const out=$('res');out.innerHTML='<span class="ai-badge">Оценка ИИ</span><p><small>Измените название, вес и КБЖУ до добавления. Все значения приблизительные.</small></p>'+ai.map((x,i)=>`<div class="card ai-card"><label>${['Продукт','Food','Մթերք'][L()]} ${i+1}<input id="phN${i}" value="${esc(x.n)}"></label><div class="ai-grid"><label>Вес, г<input id="phG${i}" type="number" value="${x.g}" oninput="updatePhotoPreview()"></label><label>Ккал / 100 г<input id="phK${i}" type="number" step="0.1" value="${x.k}" oninput="updatePhotoPreview()"></label><label>Белки<input id="phP${i}" type="number" step="0.1" value="${x.p}" oninput="updatePhotoPreview()"></label><label>Жиры<input id="phF${i}" type="number" step="0.1" value="${x.f}" oninput="updatePhotoPreview()"></label><label>Углеводы<input id="phC${i}" type="number" step="0.1" value="${x.c}" oninput="updatePhotoPreview()"></label></div></div>`).join('')+`<p><b id="photoTotal">${fmt(sum(ai))}</b></p><button onclick="savePhotoAiProducts()">Сохранить продукты в «Мои продукты»</button><button class="alt" onclick="addPhotoAiToDiary()">Добавить в дневник</button>`;}
+function updatePhotoPreview(){const n=$('photoTotal');if(n)n.textContent=fmt(sum(readPhotoAi()))}
+function readPhotoAi(){return ai.map((x,i)=>({n:$('phN'+i).value.trim(),g:+$('phG'+i).value,k:+$('phK'+i).value,p:+$('phP'+i).value,f:+$('phF'+i).value,c:+$('phC'+i).value,source:'AI estimate',estimated:true}))}
+function savePhotoAiProducts(){const items=readPhotoAi();if(!items.length||items.some(x=>!validFood(x)||x.g<1||x.g>5000))return alert('Проверьте данные продуктов');items.forEach(x=>S.my.unshift({...x,portion_g:x.g}));save();alert('Продукты сохранены в «Мои продукты».')}
+function addPhotoAiToDiary(){const items=readPhotoAi();if(!items.length||items.some(x=>!validFood(x)||x.g<1||x.g>5000))return alert('Проверьте название, вес и КБЖУ');push(items)}
+function push(a){(S.log[day]=S.log[day]||[]).push(...a);save();go('d')}
+function add(i){const g=+$('g').value;if(!(g>0&&g<=5000))return alert('Введите граммы');push([{...found[i],g}])}
+render();
+</script><style>:root{--leaf:#000;--bg:#fff;--mute:#71717a}body{padding-bottom:100px}h1{font:700 26px sans-serif;flex:5}.card{background:#f4f4f5}.big{font-size:52px;font-weight:800}
+.me{flex:0 0 40px;padding:8px;border-radius:50%;background:#f4f4f5;color:#000}.ar{flex:0 0 18px;padding:0;background:none;color:#000}.row{gap:6px}
+.wd{text-align:center;font-size:13px;color:#999}.wd.on{color:#000;font-weight:700}.wd i{display:block;width:16px;height:16px;margin:auto;border:3px solid;border-radius:50%}
+.mc{text-align:center}.mh h3{flex:5}.th{flex:0 0 64px;height:64px;border-radius:12px;object-fit:cover;background:#fff;display:grid;place-items:center}
+nav{align-items:center}.nv{background:none;color:#999;font-size:18px;padding:4px}.nv span{font-size:11px}.nv.on{color:#000}.plus{flex:0 0 64px;font-size:28px;padding:6px}
+.tile{padding:22px;font-size:24px}.tile span{font-size:16px}.ck{display:block;padding:8px 0}.ck input{width:auto;margin-right:10px}</style><style>body{color:#111;padding:14px 16px 110px}button.alt{background:#ececef}button:active{transform:scale(.97)}small{display:inline-block}
+header,.mhead,.item,.hero,.week{display:flex;align-items:center;gap:10px}header img{width:38px;height:38px}header h1{margin:0;flex:1}
+.me,.add,.del,.ar{width:40px;height:40px;flex:0 0 40px;padding:0;margin:0;border-radius:50%;display:grid;place-items:center}.me{background:#f4f4f5;color:#000}.add{font-size:22px}.del,.ar{background:none;color:#888}
+.week{gap:0;margin:8px 0}.ar{width:22px;flex:0 0 22px}.wd{flex:1;padding:6px 0;border-radius:14px}.wd.on{background:#000;color:#fff}.wd.on small{color:#bbb}.wd i{display:block;width:6px;height:6px;margin:auto;border-radius:50%}
+.hero{justify-content:space-between;padding:20px}.big{line-height:1.1}.ring{flex:0 0 auto;border-radius:50%;margin:6px auto;display:grid;place-items:center}.hero .ring{margin:0}.ring>div{width:76%;height:76%;border-radius:50%;background:#f4f4f5;display:grid;place-items:center}.mc small{display:block}
+.meal{border:1px solid #e7e7ea;border-radius:20px;padding:12px;margin:12px 0}.meal h3{margin:0}.grow{flex:1;min-width:0;margin:0}
+.badge{flex:0 0 42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#e4e4e7}.item{border-top:1px solid #eee;margin-top:10px;padding-top:10px}.item img{width:46px;height:46px;border-radius:10px}
+nav{border-top:1px solid #eee}.nv{display:flex;flex-direction:column;align-items:center}
+#sheet{position:fixed;inset:0;background:#0006;display:flex;align-items:flex-end;z-index:9;animation:fade .2s}#sheet>div{background:#fff;width:100%;border-radius:26px 26px 0 0;padding:8px 16px 20px;animation:up .28s ease}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{width:auto;padding:8px 14px;background:#f1f1f3;color:#000;font-weight:400}.chips button.on{background:#000;color:#fff}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;background:#f4f4f5;color:#000}.opt small{display:block;font-weight:400}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;justify-items:center}.cal button{width:36px;height:36px;padding:0;margin:0;border-radius:50%;background:none;color:#000;font-weight:400}.cal button.on{background:#000;color:#fff;font-weight:700}.cal button.now{box-shadow:0 0 0 2px #e8820c}.cal button:disabled{color:#bbb}
+textarea{width:100%;font:inherit;border:1px solid #ddd;border-radius:12px;padding:10px;margin:8px 0}
+.r>:not(nav){animation:r .28s ease}.l>:not(nav){animation:l .28s ease}.up>*{animation:up .28s ease}
+@keyframes r{from{opacity:0;transform:translateX(28px)}}@keyframes l{from{opacity:0;transform:translateX(-28px)}}@keyframes up{from{opacity:0;transform:translateY(30px)}}@keyframes fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style><style>:root{--fg:#000;--track:#e4e4e7;--acc:#2f9e56}
+nav{position:fixed;gap:0}nav>button{flex:1;position:relative;margin:0}
+.pill{position:absolute;top:6px;bottom:6px;width:calc(25% - 10px);left:calc(var(--to)*25% + 5px);border-radius:16px;background:#2f9e5624;animation:pill .32s ease}@keyframes pill{from{left:calc(var(--from)*25% + 5px)}}
+.nv.on,.nv.on span{color:var(--acc);font-weight:700}nav .plus{background:none;padding:0}.plus span{display:grid;place-items:center;width:52px;height:52px;margin:auto;border-radius:18px;background:var(--fg);color:var(--bg)}
+.meal{cursor:pointer}.meal .mhead b{font-size:18px}.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:12px}
+body.dark{--fg:#fff;--bg:#000;--track:#2c2c30;--leaf:#f2f2f2;--mute:#9a9aa2;--acc:#4ccb78;background:#000;color:#f2f2f2}
+.dark .card,.dark .ring>div,.dark #sheet>div{background:#161618}.dark input,.dark select,.dark textarea{background:#222226;color:#f2f2f2;border-color:#38383d}
+.dark button:not([class]),.dark button[class=""]{color:#000}.dark button.alt,.dark .opt,.dark .me,.dark .add,.dark .chips button{background:#26262a;color:#f2f2f2}
+.dark nav{background:#0c0c0d}.dark nav,.dark .meal,.dark .item{border-color:#26262a}.dark .ar,.dark .del{color:#999}
+.dark .wd.on,.dark .cal button.on,.dark .chips button.on{background:#f2f2f2;color:#000}.dark .cal button{color:#ddd}.dark .cal button.on{color:#000}.dark .cal button:disabled{color:#555}.dark a{color:#7ab7ff}.ai-card{border:1px solid var(--track);background:var(--bg);margin:10px 0}.ai-badge{display:inline-block;padding:5px 9px;border-radius:20px;background:#e4f5e9;color:#17653a;font-size:12px;font-weight:700}.dark .ai-badge{background:#173724;color:#9be0b2}.ai-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ai-grid label{font-size:13px;color:var(--mute)}.ai-grid input{margin-top:4px}.ai-card label{display:block;font-size:13px;color:var(--mute)}.ai-card>p{margin:8px 0}.ai-card input{background:var(--bg);color:var(--fg);border-color:var(--track)}@media(prefers-reduced-motion:reduce){.r>:not(nav),.l>:not(nav),.up>*{animation:none!important}}</style>
+<style id="armkcall-motion-v51">
+#app{transform:none;transform-origin:50% 0;will-change:opacity}
+#app.r>:not(nav),#app.l>:not(nav),#app.up>*{animation-duration:.36s;animation-timing-function:cubic-bezier(.2,.75,.25,1);animation-fill-mode:both}
+#app .card,#app .meal,#app .item,.ai-card{transition:transform .22s cubic-bezier(.2,.75,.25,1),opacity .22s ease,box-shadow .22s ease}
+#app .card:active,#app .meal:active{transform:scale(.992)}
+button{transition:transform .16s ease,filter .18s ease,background-color .18s ease,box-shadow .18s ease}
+button:active{transform:scale(.975)}
+nav{transition:background-color .22s ease,border-color .22s ease}
+nav .nv,nav .plus span,.pill{transition:color .22s ease,background-color .22s ease,transform .22s ease}
+nav .nv:active{transform:translateY(-2px) scale(.96)}
+nav .plus:active span{transform:rotate(45deg) scale(.94)}
+#sheet{animation:fade .2s ease}#sheet>div{animation:sheet-in .32s cubic-bezier(.18,.78,.25,1)}
+#sheet.sheet-out{animation:fade-out .16s ease forwards}#sheet.sheet-out>div{animation:sheet-out .16s ease forwards}
+@keyframes sheet-in{from{opacity:.7;transform:translateY(36px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sheet-out{to{opacity:0;transform:translateY(28px)}}
+@keyframes fade-out{to{opacity:0}}
+.camera-screen .row{align-items:stretch}.camera-screen .row>*{min-width:0}
+.ai-status-card{border:1px solid var(--track)}
+@media(prefers-reduced-motion:reduce){#app.r>:not(nav),#app.l>:not(nav),#app.up>*,#app.exit-left>:not(nav),#app.exit-right>:not(nav),#app.exit-up>:not(nav),#sheet,#sheet>div{animation:none!important;transition:none!important}button,.card,nav,.pill{transition:none!important}}
+#app.exit-left>:not(nav){animation:exit-left .14s ease-in forwards}
+#app.exit-right>:not(nav){animation:exit-right .14s ease-in forwards}
+#app.exit-up>:not(nav){animation:exit-up .14s ease-in forwards}
+@keyframes exit-left{to{opacity:0;transform:translateX(-18px)}}
+@keyframes exit-right{to{opacity:0;transform:translateX(18px)}}
+@keyframes exit-up{to{opacity:0;transform:translateY(-10px)}}
+.ai-status-card details{margin-top:10px;border-top:1px solid var(--track);padding-top:9px}
+.ai-status-card summary{cursor:pointer;color:var(--acc);font-weight:600;padding:7px 0}
+
+</style>
+
+<style id="armkcall-v53-viewport">
+html,body{width:100%;min-height:100%;margin:0}
+body{min-height:100vh;min-height:100dvh;padding:14px 16px calc(96px + env(safe-area-inset-bottom,0px));overflow-x:hidden}
+#app{width:100%;min-height:100vh;min-height:100dvh;transform:none!important;will-change:opacity!important}
+#app>nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:100%!important;z-index:50!important;box-sizing:border-box;padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px))!important;margin:0!important;min-height:66px}
+#app>nav .nv{min-height:50px}
+.brand-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:0}
+.brand-title h1{margin:0;line-height:1.15}
+.today-label{text-transform:capitalize;font-size:12px;line-height:1.25}
+.reminder-days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.reminder-day{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--track);border-radius:12px;background:var(--bg);color:var(--fg);min-width:0}
+.reminder-day input{width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:var(--acc)}
+.reminder-day span{font-size:14px}
+.reminder-card button{margin-top:7px}
+.ai-wait{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 12px;text-align:center}
+.ai-spinner{width:30px;height:30px;border:3px solid var(--track);border-top-color:var(--acc);border-radius:50%;animation:armk-spin .8s linear infinite}
+@keyframes armk-spin{to{transform:rotate(360deg)}}
+@media(min-width:520px){.reminder-days{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.ai-spinner{animation:none!important}}
+</style>
+<style>*{touch-action:manipulation}body{padding-top:calc(14px + env(safe-area-inset-top))!important;padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}nav{padding-bottom:calc(6px + env(safe-area-inset-bottom))!important}#sheet>div{padding-bottom:calc(20px + env(safe-area-inset-bottom))!important}</style><script src="quagga.min.js"></script><script src="v2.js"></script><script src="extra.js"></script>
+<style id="armkcall-v55-sheet-and-ai">
+/* Keep the add-food panel wholly inside the visible WebView viewport. */
+#sheet{position:fixed;top:0;left:0;right:0;bottom:auto;height:var(--armk-vv-height,100dvh);max-height:100vh;max-height:100dvh;overflow:hidden;display:flex;align-items:flex-end;padding:10px 0 0;box-sizing:border-box;z-index:100;}
+#sheet>div{display:block;flex:0 1 auto;min-height:0;width:100%;max-height:calc(var(--armk-vv-height,100dvh) - 18px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:10px 16px calc(30px + env(safe-area-inset-bottom,0px));box-sizing:border-box;scroll-padding-bottom:30px;}
+#sheet h3{margin-top:8px}
+#sheet .opt{min-height:60px;white-space:normal;flex:0 0 auto}
+#sheet .opt span{min-width:0;overflow-wrap:anywhere}
+.ai-error{border:1px solid #d97757;background:var(--bg);color:var(--fg)}
+.ai-error p{overflow-wrap:anywhere}
+/* Only the panel content animates; the fixed navigation bar stays still. */
+#app.content-enter>:not(nav){animation:nav-view-in-up .22s cubic-bezier(.2,.75,.25,1) both}
+@keyframes nav-view-in-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+nav{z-index:20;min-height:64px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));transform:translateZ(0);backface-visibility:hidden;contain:paint}
+nav .pill{will-change:left;pointer-events:none}
+nav .nv{transition:color .2s ease,opacity .2s ease,transform .2s ease}
+nav .nv.on{transform:translateY(-1px)}
+@media(prefers-reduced-motion:reduce){#sheet,#sheet>div,#app.content-enter>:not(nav){animation:none!important;transition:none!important}}
+</style>
+<script>
+(function(){const vv=window.visualViewport;const update=()=>{const h=vv?vv.height:window.innerHeight;document.documentElement.style.setProperty('--armk-vv-height',Math.max(240,Math.round(h))+'px')};update();window.addEventListener('resize',update,{passive:true});window.addEventListener('orientationchange',()=>setTimeout(update,120),{passive:true});if(vv){vv.addEventListener('resize',update,{passive:true});vv.addEventListener('scroll',update,{passive:true})}})();
+</script>
+</body></html>
