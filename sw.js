@@ -1,4 +1,6 @@
-const C='armkcall-2',F=['./','index.html','v2.js','extra.js','ios.js','config.js','quagga.min.js','logo.png'];
+const C='armkcall-3',F=['./','index.html','v2.js','extra.js','ios.js','config.js','quagga.min.js','logo.png','manifest.webmanifest'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!='GET'||new URL(r.url).origin!=location.origin)return;
- e.respondWith(fetch(r).then(x=>{if(x.ok){const y=x.clone();caches.open(C).then(c=>c.put(r,y))}return x}).catch(()=>caches.match(r,{ignoreSearch:true})))});
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('armkcall-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;e.respondWith(fetch(r).then(x=>{if(x.ok){const y=x.clone();caches.open(C).then(c=>c.put(r,y))}return x}).catch(()=>caches.match(r,{ignoreSearch:true})))});
+self.addEventListener('push',e=>{let d={title:'armkcall',body:'У вас есть напоминание.',url:'./'};try{if(e.data)d={...d,...e.data.json()}}catch(_){if(e.data)d.body=e.data.text()}e.waitUntil(self.registration.showNotification(d.title,{body:d.body,icon:'logo.png',badge:'logo.png',tag:d.tag||'armkcall-reminder',data:{url:d.url||'./'},...(d.options||{})}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const url=e.notification.data?.url||'./';e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{for(const c of list){if('focus'in c)return c.focus().then(x=>x.navigate(url))}return self.clients.openWindow(url)}))});
