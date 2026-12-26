@@ -1,2 +1,2 @@
-// Вставьте между кавычками адрес вашего Cloudflare Worker (без / в конце)
-const PUSH_SERVER='';
+// Cloudflare Worker для уведомлений ARMKCALL
+const PUSH_SERVER='https://armkcall-push.carlj8783.workers.dev';
